@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b19">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050b19;color:#dff7ff;
+ font-family:Arial,sans-serif;text-align:center;
+ min-height:100vh;padding:25px 16px;
+}
+h1{color:#45dfff;letter-spacing:7px;margin-top:20px}
+.sub{color:#759bb5;font-size:12px;letter-spacing:3px}
+.orb{
+ width:190px;height:190px;border-radius:50%;
+ margin:45px auto 25px;
+ border:2px solid #28cfff;
+ box-shadow:0 0 25px #087cbd, inset 0 0 30px #087cbd;
+ display:grid;place-items:center;
+ animation:pulse 2.5s infinite;
+}
+.orb span{font-size:65px;color:#64eaff}
+@keyframes pulse{
+ 50%{box-shadow:0 0 45px #00bfff,inset 0 0 40px #087cbd}
+}
+#status{color:#45dfff;min-height:22px;font-size:13px}
+.panel{
+ max-width:480px;margin:25px auto;padding:18px;
+ border:1px solid #176b91;border-radius:15px;
+ background:#091629;
+}
+input{
+ width:100%;padding:15px;border-radius:9px;
+ border:1px solid #237a9d;background:#06101e;
+ color:white;font-size:16px;outline:none;
+}
+button{
+ border:1px solid #20bce9;background:#092b42;
+ color:#bcefff;padding:13px 17px;
+ border-radius:9px;margin:7px;cursor:pointer;
+}
+button:active{background:#126184}
+#reply{min-height:65px;line-height:1.6;color:#c5eaff}
+.small{font-size:11px;color:#668ca8}
+</style>
+</head>
+<body>
+<h1>J.A.R.V.I.S</h1>
+<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+
+<div class="orb"><span>◉</span></div>
+<div id="status">SYSTEM ONLINE</div>
+
+<div class="panel">
+ <p id="reply">Good evening. JARVIS is ready. How may I assist you?</p>
+ <input id="command" placeholder="Type a command..." />
+ <button onclick="send()">SEND</button>
+ <button onclick="listen()">🎙 SPEAK</button>
+ <button onclick="stopSpeaking()">STOP VOICE</button>
+</div>
+
+<div class="panel">
+ <div class="small">SYSTEM COMMANDS</div>
+ <button onclick="runCommand('What time is it?')">TIME</button>
+ <button onclick="runCommand('What is today’s date?')">DATE</button>
+ <button onclick="runCommand('Help')">HELP</button>
+</div>
+<div class="small">JARVIS AI • PERSONAL EDITION • V1.0</div>
+
+<script>
+const reply=document.getElementById("reply");
+const statusText=document.getElementById("status");
+const input=document.getElementById("command");
+
+function speak(text){
+ if(!("speechSynthesis" in window)) return;
+ speechSynthesis.cancel();
+ const msg=new SpeechSynthesisUtterance(text);
+ msg.lang="en-US";
+ msg.rate=0.88;
+ msg.pitch=0.75;
+ const voices=speechSynthesis.getVoices();
+ const preferred=voices.find(v=>
+   /male|david|daniel|alex|mark|james/i.test(v.name)
+   && v.lang.startsWith("en")
+ );
+ if(preferred) msg.voice=preferred;
+ speechSynthesis.speak(msg);
+}
+
+function answer(text){
+ reply.textContent=text;
+ statusText.textContent="JARVIS RESPONDING";
+ speak(text);
+}
+
+function runCommand(raw){
+ const text=raw.trim();
+ const cmd=text.toLowerCase();
+ if(!cmd)return;
+
+ statusText.textContent="PROCESSING COMMAND";
+
+ if(cmd.includes("hello")||cmd.includes("hi jarvis")){
+   answer("Hello. JARVIS systems are online. How can I help you?");
+ }
+ else if(cmd.includes("time")){
+   answer("The current time is "+new Date().toLocaleTimeString());
+ }
+ else if(cmd.includes("date")||cmd.includes("today")){
+   answer("Today is "+new Date().toLocaleDateString(undefined,{dateStyle:"full"}));
+ }
+ else if(cmd.startsWith("remember ")){
+   const memory=text.substring(9);
+   let memories=JSON.parse(localStorage.getItem("jarvisMemory")||"[]");
+   memories.push(memory);
+   localStorage.setItem("jarvisMemory",JSON.stringify(memories));
+   answer("I have saved that in my local memory.");
+ }
+ else if(cmd.includes("what do you remember")||cmd==="memory"){
+   const memories=JSON.parse(localStorage.getItem("jarvisMemory")||"[]");
+   answer(memories.length ? "Here is what I remember: "+memories.join(". ") : "My memory is currently empty.");
+ }
+ else if(cmd.startsWith("forget memory")){
+   localStorage.removeItem("jarvisMemory");
+   answer("Your saved local memories have been cleared.");
+ }
+ else if(cmd.startsWith("search ")){
+   const query=text.substring(7);
+   answer("Searching the internet for "+query);
+   window.open("https://www.google.com/search?q="+encodeURIComponent(query),"_blank");
+ }
+ else if(cmd==="help"||cmd.includes("what can you do")){
+   answer("I can tell you the time and date, save local memories, recall them, and search the internet. More abilities will be added as we develop.");
+ }
+ else if(cmd.startsWith("calculate ")){
+   const expression=text.substring(10);
+   if(/^[0-9+\-*/().%\s]+$/.test(expression)){
+     try{
+       const result=Function('"use strict";return ('+expression+')')();
+       answer("The result is "+result);
+     }catch(e){answer("I could not calculate that.")}
+   }else answer("Please enter a mathematical expression using numbers and basic operators.");
+ }
+ else{
+   answer("I do not have an AI brain connected yet. I can currently handle basic commands. We will add independent AI intelligence in the next stage.");
+ }
+ statusText.textContent="SYSTEM ONLINE";
+}
+
+function send(){
+ const text=input.value;
+ if(!text.trim())return;
+ input.value="";
+ runCommand(text);
+}
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+
+function listen(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+   answer("Voice recognition is not available in this browser. Please type your command.");
+   return;
+ }
+ const recognition=new Recognition();
+ recognition.lang="en-US";
+ recognition.interimResults=false;
+ recognition.onstart=()=>statusText.textContent="LISTENING...";
+ recognition.onresult=e=>{
+   const text=e.results[0][0].transcript;
+   input.value=text;
+   runCommand(text);
+ };
+ recognition.onerror=()=>statusText.textContent="MICROPHONE ERROR — TRY TYPING";
+ recognition.onend=()=>{if(statusText.textContent==="LISTENING...")statusText.textContent="SYSTEM ONLINE"};
+ recognition.start();
+}
+
+function stopSpeaking(){
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ statusText.textContent="VOICE STOPPED";
+}
+</script>
+</body>
+</html>
