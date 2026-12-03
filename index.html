@@ -147,12 +147,39 @@ function runCommand(raw){
    }else answer("Please enter a mathematical expression using numbers and basic operators.");
  }
  else{
-   answer("I do not have an AI brain connected yet. I can currently handle basic commands. We will add independent AI intelligence in the next stage.");
- }
+   askAI(text);
+   return;
+}
  statusText.textContent="SYSTEM ONLINE";
 }
 
-function send(){
+
+async function askAI(text){
+  statusText.textContent="JARVIS THINKING...";
+
+  try {
+    const response = await fetch(
+      "https://jarvis-ai-backend.surafelzekarias5.workers.dev/",
+      {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({message:text})
+      }
+    );
+
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.error || "AI request failed");
+
+    answer(data.reply || "I received an empty response.");
+
+  } catch(error) {
+    answer("I cannot connect to my AI brain right now. Please try again.");
+    console.error(error);
+  }
+}
+
+ function send(){
  const text=input.value;
  if(!text.trim())return;
  input.value="";
