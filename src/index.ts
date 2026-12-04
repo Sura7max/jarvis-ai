@@ -25,8 +25,9 @@ export default {
 
     try {
       const body = await request.json() as {
-        message?: string;
-      };
+  message?: string;
+  memories?: string[];
+};
 
       const message = body.message?.trim();
 
@@ -37,6 +38,12 @@ export default {
         );
       }
 
+      const memories = Array.isArray(body.memories)
+  ? body.memories
+      .filter((item): item is string => typeof item === "string")
+      .slice(0, 30)
+      .map(item => item.slice(0, 300))
+  : [];
       const result = await env.AI.run(
         "@cf/meta/llama-3.1-8b-instruct-fast",
         {
@@ -46,9 +53,11 @@ export default {
               content: "You are JARVIS, Sura's personal AI assistant. You are intelligent, professional, calm, confident and concise. Address the user as Sura when appropriate. Help with learning, technology, planning and everyday tasks. Never claim to control devices or systems unless you actually have that capability."
             },
             {
-              role: "user",
-              content: message
-            }
+  role: "user",
+  content: memories.length
+    ? `Use these saved memories as background context when relevant:\n${memories.join("\n")}\n\nCurrent message: ${message}`
+    : message
+}
           ]
         }
       ) as { response?: string };
