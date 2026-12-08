@@ -30,7 +30,9 @@ export default {
 };
 
       const message = body.message?.trim();
-
+      const shouldAskToRemember =
+  /\b(i enjoy|i like|i love|i prefer|my favourite|my favorite|i'm interested in|i am interested in)\b/i.test(message || "");
+      
       if (!message || message.length > 2000) {
         return Response.json(
           { error: "Please enter a message under 2000 characters." },
