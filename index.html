@@ -105,6 +105,23 @@ function runCommand(raw){
 
  statusText.textContent="PROCESSING COMMAND";
 
+ if (pendingMemory && /^(yes|yes please|sure|okay)$/i.test(cmd)) {
+  let memories = JSON.parse(localStorage.getItem("jarvisMemory") || "[]");
+  if (!memories.includes(pendingMemory)) {
+    memories.push(pendingMemory);
+    localStorage.setItem("jarvisMemory", JSON.stringify(memories));
+  }
+  pendingMemory = "";
+  answer("Confirmed. I have saved that in my memory.");
+  return;
+}
+
+if (pendingMemory && /^(no|no thanks|no thank you)$/i.test(cmd)) {
+  pendingMemory = "";
+  answer("Understood. I will not save that information.");
+  return;
+}
+ 
  if(cmd.includes("hello")||cmd.includes("hi jarvis")){
    answer("Hello. JARVIS systems are online. How can I help you?");
  }
@@ -154,7 +171,8 @@ function runCommand(raw){
 }
 
 
-async function askAI(text){
+let pendingMemory = "";
+ async function askAI(text){
   statusText.textContent="JARVIS THINKING...";
 
   try {
@@ -174,7 +192,13 @@ async function askAI(text){
 
     if(!response.ok) throw new Error(data.error || "AI request failed");
 
-    answer(data.reply || "I received an empty response.");
+    const aiReply = data.reply || "I received an empty response.";
+
+if (/would you like me to remember that/i.test(aiReply)) {
+  pendingMemory = text;
+}
+
+answer(aiReply);
 
   } catch(error) {
     answer("I cannot connect to my AI brain right now. Please try again.");
