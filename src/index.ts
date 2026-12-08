@@ -30,6 +30,7 @@ export default {
 };
 
       const message = body.message?.trim();
+     
       const shouldAskToRemember =
   /\b(i enjoy|i like|i love|i prefer|my favourite|my favorite|i'm interested in|i am interested in)\b/i.test(message || "");
       
@@ -74,7 +75,11 @@ MEMORY RULES:
       ) as { response?: string };
 
       return Response.json(
-        { reply: result.response || "I could not generate a response." },
+        {
+  reply: shouldAskToRemember && !/would you like me to remember that/i.test(result.response || "")
+    ? `${result.response || "I could not generate a response."}\n\nWould you like me to remember that?`
+    : result.response || "I could not generate a response."
+},
         { headers: cors }
       );
 
